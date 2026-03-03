@@ -1,38 +1,595 @@
+/* ===========================
+   Arctic teal — cold ocean depth (default / winter)
+   Overridden dynamically by season via JS
+   =========================== */
+
+:root {
+  --bg-deep: #1a2a2e;
+  --bg-mid: #213438;
+  --bg-surface: #2a3d42;
+  --bg-elevated: #314850;
+  --accent: #5a9aa8;
+  --accent-muted: #4a8090;
+  --text-primary: #c8dde2;
+  --text-secondary: #8aabb5;
+  --text-faint: #5e8690;
+  --border-frost: rgba(90, 154, 168, 0.2);
+  --border-frost-hover: rgba(90, 154, 168, 0.35);
+  --glass-bg: rgba(33, 52, 56, 0.7);
+  --glass-bg-hover: rgba(42, 61, 66, 0.85);
+  --particle-color: rgba(90, 154, 168, 0.4);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* ===========================
+   App Shell
+   =========================== */
 .App {
-  text-align: center;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  position: relative;
+  background: linear-gradient(180deg, var(--bg-deep) 0%, var(--bg-mid) 40%, var(--bg-surface) 100%);
+  transition: background 1.2s ease;
 }
 
-.App-logo {
-  height: 40vmin;
+/* ===========================
+   Particles — animation name set inline by JS
+   =========================== */
+.particles {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   pointer-events: none;
+  overflow: hidden;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .App-logo {
-    animation: App-logo-spin infinite 20s linear;
+.particle {
+  position: absolute;
+  /* size, color, animation props all set inline by JS */
+}
+
+/* ===========================
+   Per-season particle shapes
+   =========================== */
+
+/* Winter: small soft circles — snowflakes */
+.particle--winter {
+  border-radius: 50%;
+}
+
+/* Spring: oval petals */
+.particle--spring {
+  border-radius: 50% 20% 50% 20% / 30% 50% 30% 50%;
+}
+
+/* Summer: tiny perfect circles — dust motes */
+.particle--summer {
+  border-radius: 50%;
+}
+
+/* Autumn: irregular leaf shapes */
+.particle--autumn {
+  border-radius: 30% 70% 60% 40% / 50% 40% 60% 50%;
+}
+
+/* ===========================
+   Particle Animations — one per season
+   Uses CSS custom properties set inline per particle:
+     --sway       final horizontal displacement
+     --sway-mid   mid-point horizontal displacement (opposite direction)
+     --spin-start initial rotation
+     --spin-end   final rotation
+   =========================== */
+
+/* Winter: constant snowfall, gentle sway, minimal rotation */
+@keyframes snowfall {
+  0% {
+    transform: translateY(0) translateX(0) rotate(var(--spin-start));
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(50vh) translateX(var(--sway-mid)) rotate(calc(var(--spin-start) + (var(--spin-end) - var(--spin-start)) * 0.5));
+    opacity: 0.85;
+  }
+  92% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateY(110vh) translateX(var(--sway)) rotate(var(--spin-end));
+    opacity: 0;
   }
 }
 
-.App-header {
-  background-color: #282c34;
-  min-height: 100vh;
+/* Spring: wide drifting sway, gentle tumble, slower fall */
+@keyframes petalfall {
+  0% {
+    transform: translateY(0) translateX(0) rotate(var(--spin-start)) scaleX(1);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.85;
+  }
+  30% {
+    transform: translateY(25vh) translateX(var(--sway)) rotate(calc(var(--spin-start) + (var(--spin-end) - var(--spin-start)) * 0.3)) scaleX(0.8);
+  }
+  60% {
+    transform: translateY(55vh) translateX(var(--sway-mid)) rotate(calc(var(--spin-start) + (var(--spin-end) - var(--spin-start)) * 0.6)) scaleX(1);
+    opacity: 0.7;
+  }
+  90% {
+    opacity: 0.3;
+  }
+  100% {
+    transform: translateY(112vh) translateX(var(--sway)) rotate(var(--spin-end)) scaleX(0.9);
+    opacity: 0;
+  }
+}
+
+/* Summer: slow lazy upward drift, barely visible */
+@keyframes dustdrift {
+  0% {
+    transform: translateY(0) translateX(0) rotate(var(--spin-start));
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.5;
+  }
+  40% {
+    transform: translateY(35vh) translateX(var(--sway-mid)) rotate(calc(var(--spin-start) + (var(--spin-end) - var(--spin-start)) * 0.4));
+    opacity: 0.4;
+  }
+  80% {
+    transform: translateY(80vh) translateX(var(--sway)) rotate(calc(var(--spin-start) + (var(--spin-end) - var(--spin-start)) * 0.8));
+    opacity: 0.2;
+  }
+  100% {
+    transform: translateY(112vh) translateX(var(--sway-mid)) rotate(var(--spin-end));
+    opacity: 0;
+  }
+}
+
+/* Autumn: fast, wide tumbling — leaves caught in wind */
+@keyframes leaffall {
+  0% {
+    transform: translateY(0) translateX(0) rotate(var(--spin-start)) scaleX(1);
+    opacity: 0;
+  }
+  6% {
+    opacity: 0.9;
+  }
+  20% {
+    transform: translateY(18vh) translateX(var(--sway)) rotate(calc(var(--spin-start) + (var(--spin-end) - var(--spin-start)) * 0.2)) scaleX(0.6);
+  }
+  40% {
+    transform: translateY(38vh) translateX(var(--sway-mid)) rotate(calc(var(--spin-start) + (var(--spin-end) - var(--spin-start)) * 0.4)) scaleX(1);
+    opacity: 0.8;
+  }
+  60% {
+    transform: translateY(58vh) translateX(var(--sway)) rotate(calc(var(--spin-start) + (var(--spin-end) - var(--spin-start)) * 0.6)) scaleX(0.5);
+    opacity: 0.65;
+  }
+  80% {
+    transform: translateY(80vh) translateX(var(--sway-mid)) rotate(calc(var(--spin-start) + (var(--spin-end) - var(--spin-start)) * 0.8)) scaleX(0.9);
+    opacity: 0.4;
+  }
+  100% {
+    transform: translateY(112vh) translateX(var(--sway)) rotate(var(--spin-end)) scaleX(0.7);
+    opacity: 0;
+  }
+}
+
+/* ===========================
+   Main Content
+   =========================== */
+.app-main {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ===========================
+   Magazine Container
+   =========================== */
+.magazine-container {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  font-size: calc(10px + 2vmin);
-  color: white;
+  width: 100%;
+  height: 100%;
+  padding: 20px;
 }
 
-.App-link {
-  color: #61dafb;
+/* ===========================
+   Flipbook Wrapper
+   =========================== */
+.flipbook-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  position: relative;
+  flex: 1;
 }
 
-@keyframes App-logo-spin {
-  from {
-    transform: rotate(0deg);
+.magazine-flipbook {
+  box-shadow:
+    0 4px 30px rgba(0, 0, 0, 0.25),
+    0 1px 8px rgba(0, 0, 0, 0.15);
+  border-radius: 2px;
+}
+
+/* ===========================
+   Custom Viewer Stage
+   =========================== */
+.viewer-stage {
+  position: relative;
+  border-radius: 2px;
+  box-shadow:
+    0 4px 30px rgba(0, 0, 0, 0.25),
+    0 1px 8px rgba(0, 0, 0, 0.15);
+  background: #fff;
+  overflow: hidden;
+  perspective: 1400px;
+  transform-style: preserve-3d;
+}
+
+.viewer-page {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #fff;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.viewer-page img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+  backface-visibility: hidden;
+}
+
+/* Dynamic shadow overlay on the page */
+.viewer-page::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* ===========================
+   Forward flip (next page)
+   Both pages hinge on the LEFT edge.
+   Current page peels away to the left. Next page sits underneath.
+   =========================== */
+.viewer-page.flip-out-left {
+  transform-origin: left center;
+  animation: flipForwardOut 0.7s ease-in-out forwards;
+  z-index: 3;
+  will-change: transform;
+}
+
+.viewer-page.flip-out-left::after {
+  background: linear-gradient(105deg, transparent 40%, rgba(0,0,0,0.12) 100%);
+  animation: shadowOnFlip 0.7s ease-in-out forwards;
+}
+
+.viewer-page.flip-in-right {
+  z-index: 1;
+}
+
+/* Shadow cast onto the revealed page from the flipping page above */
+.viewer-page.flip-in-right::after {
+  background: linear-gradient(to right, rgba(0,0,0,0.25) 0%, transparent 35%);
+  animation: shadowOnRevealed 0.7s ease-in-out forwards;
+}
+
+/* ===========================
+   Backward flip (prev page)
+   Both pages hinge on the LEFT edge (same as forward, but reversed).
+   Previous page swings back IN from the left, landing on top.
+   =========================== */
+.viewer-page.flip-in-left {
+  transform-origin: left center;
+  animation: flipBackwardIn 0.7s ease-in-out forwards;
+  z-index: 3;
+  will-change: transform;
+}
+
+.viewer-page.flip-in-left::after {
+  background: linear-gradient(105deg, transparent 40%, rgba(0,0,0,0.12) 100%);
+  animation: shadowOnFlip 0.7s ease-in-out forwards;
+}
+
+.viewer-page.flip-out-right {
+  z-index: 1;
+}
+
+.viewer-page.flip-out-right::after {
+  background: linear-gradient(to right, rgba(0,0,0,0.25) 0%, transparent 35%);
+  animation: shadowOnRevealed 0.7s ease-in-out forwards;
+}
+
+/* ===========================
+   Keyframes
+   =========================== */
+
+/* Forward: current page peels away to the left */
+@keyframes flipForwardOut {
+  0% {
+    transform: translate3d(0, 0, 0) rotateY(0deg);
   }
-  to {
-    transform: rotate(360deg);
+  100% {
+    transform: translate3d(0, 0, 0) rotateY(-180deg);
+  }
+}
+
+/* Backward: previous page swings back in from the left, landing flat */
+@keyframes flipBackwardIn {
+  0% {
+    transform: translate3d(0, 0, 0) rotateY(-180deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotateY(0deg);
+  }
+}
+
+/* Shadow on the flipping page itself — peaks mid-flip */
+@keyframes shadowOnFlip {
+  0%   { opacity: 0; }
+  50%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Shadow on the page underneath — strongest when flip page is overhead */
+@keyframes shadowOnRevealed {
+  0%   { opacity: 0; }
+  50%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ===========================
+   Page Styles (legacy, kept for compat)
+   =========================== */
+.page {
+  background: #fff;
+  overflow: hidden;
+}
+
+.page-content {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  position: relative;
+}
+
+.page-image {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #fff;
+}
+
+.page-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ===========================
+   Navigation Arrows
+   =========================== */
+.nav-arrow {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--border-frost);
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--accent-muted);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s ease;
+  flex-shrink: 0;
+  z-index: 5;
+}
+
+.nav-arrow svg {
+  width: 18px;
+  height: 18px;
+}
+
+.nav-arrow:hover:not(:disabled) {
+  border-color: var(--border-frost-hover);
+  background: var(--glass-bg-hover);
+  color: var(--text-primary);
+  box-shadow: 0 2px 12px rgba(90, 154, 168, 0.15);
+  transform: scale(1.08);
+}
+
+.nav-arrow:disabled {
+  opacity: 0.2;
+  cursor: not-allowed;
+}
+
+/* ===========================
+   Season Toggle (Dev Only)
+   =========================== */
+.season-toggle {
+  position: fixed;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 12px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-frost);
+  border-radius: 14px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  font-family: 'Inter', -apple-system, sans-serif;
+}
+
+.season-toggle:hover {
+  border-color: var(--border-frost-hover);
+  background: var(--glass-bg-hover);
+  color: var(--text-primary);
+  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.2);
+  transform: translateY(-50%) scale(1.05);
+}
+
+.season-toggle-icon {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.season-toggle-label {
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.season-toggle-badge {
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+  background: rgba(0, 0, 0, 0.3);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+/* ===========================
+   Loading States
+   =========================== */
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  width: 100%;
+  height: 100%;
+}
+
+.loading-spinner {
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--bg-elevated);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.loading-text {
+  color: var(--text-faint);
+  font-size: 0.78rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-family: 'Inter', -apple-system, sans-serif;
+}
+
+.progress-bar {
+  width: 160px;
+  height: 1.5px;
+  background: var(--bg-elevated);
+  border-radius: 1px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 1px;
+  transition: width 0.3s ease;
+}
+
+.error-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.error-container code {
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+}
+
+/* ===========================
+   Responsive
+   =========================== */
+@media (max-width: 768px) {
+  .magazine-container {
+    padding: 4px;
+  }
+
+  .flipbook-wrapper {
+    gap: 4px;
+  }
+
+  .nav-arrow {
+    width: 28px;
+    height: 28px;
+  }
+
+  .nav-arrow svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .season-toggle {
+    right: 8px;
+    padding: 6px 8px;
+  }
+
+  .season-toggle-icon {
+    font-size: 1.1rem;
+  }
+
+  .season-toggle-label {
+    font-size: 0.5rem;
   }
 }
