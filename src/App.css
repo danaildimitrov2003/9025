@@ -9,15 +9,9 @@
   --bg-surface: #2a3d42;
   --bg-elevated: #314850;
   --accent: #5a9aa8;
-  --accent-muted: #4a8090;
   --text-primary: #c8dde2;
   --text-secondary: #8aabb5;
   --text-faint: #5e8690;
-  --border-frost: rgba(90, 154, 168, 0.2);
-  --border-frost-hover: rgba(90, 154, 168, 0.35);
-  --glass-bg: rgba(33, 52, 56, 0.7);
-  --glass-bg-hover: rgba(42, 61, 66, 0.85);
-  --particle-color: rgba(90, 154, 168, 0.4);
 }
 
 * {
@@ -58,24 +52,28 @@
    Per-season particle shapes
    =========================== */
 
-/* Winter: small soft circles — snowflakes */
+/* Winter: semi-transparent white micro-divs with blur and inner glow */
 .particle--winter {
   border-radius: 50%;
+  filter: blur(1px);
+  box-shadow: 0 0 3px 1px rgba(255, 255, 255, 0.6);
 }
 
-/* Spring: oval petals */
+/* Spring: tiny elliptical pollen specks */
 .particle--spring {
-  border-radius: 50% 20% 50% 20% / 30% 50% 30% 50%;
+  border-radius: 60% 40% 55% 45% / 45% 55% 40% 60%;
 }
 
-/* Summer: tiny perfect circles — dust motes */
+/* Summer: sub-pixel heat motes — near invisible */
 .particle--summer {
   border-radius: 50%;
+  filter: blur(0.5px);
 }
 
-/* Autumn: irregular leaf shapes */
+/* Autumn: polygon-ish leaf silhouettes with 3D flip */
 .particle--autumn {
-  border-radius: 30% 70% 60% 40% / 50% 40% 60% 50%;
+  border-radius: 0 60% 0 60%;
+  transform-style: preserve-3d;
 }
 
 /* ===========================
@@ -87,21 +85,21 @@
      --spin-end   final rotation
    =========================== */
 
-/* Winter: constant snowfall, gentle sway, minimal rotation */
+/* Winter: slow drift, gentle sway, particles settle at base */
 @keyframes snowfall {
   0% {
     transform: translateY(0) translateX(0) rotate(var(--spin-start));
     opacity: 0;
   }
-  8% {
-    opacity: 1;
+  6% {
+    opacity: 0.9;
   }
   50% {
     transform: translateY(50vh) translateX(var(--sway-mid)) rotate(calc(var(--spin-start) + (var(--spin-end) - var(--spin-start)) * 0.5));
-    opacity: 0.85;
+    opacity: 0.8;
   }
-  92% {
-    opacity: 0.6;
+  88% {
+    opacity: 0.55;
   }
   100% {
     transform: translateY(110vh) translateX(var(--sway)) rotate(var(--spin-end));
@@ -109,46 +107,24 @@
   }
 }
 
-/* Spring: wide drifting sway, gentle tumble, slower fall */
+/* Spring: gentle petal drift — slow fall with mild lateral sway, soft tumble */
 @keyframes petalfall {
-  0% {
-    transform: translateY(0) translateX(0) rotate(var(--spin-start)) scaleX(1);
-    opacity: 0;
-  }
-  10% {
-    opacity: 0.85;
-  }
-  30% {
-    transform: translateY(25vh) translateX(var(--sway)) rotate(calc(var(--spin-start) + (var(--spin-end) - var(--spin-start)) * 0.3)) scaleX(0.8);
-  }
-  60% {
-    transform: translateY(55vh) translateX(var(--sway-mid)) rotate(calc(var(--spin-start) + (var(--spin-end) - var(--spin-start)) * 0.6)) scaleX(1);
-    opacity: 0.7;
-  }
-  90% {
-    opacity: 0.3;
-  }
-  100% {
-    transform: translateY(112vh) translateX(var(--sway)) rotate(var(--spin-end)) scaleX(0.9);
-    opacity: 0;
-  }
-}
-
-/* Summer: slow lazy upward drift, barely visible */
-@keyframes dustdrift {
   0% {
     transform: translateY(0) translateX(0) rotate(var(--spin-start));
     opacity: 0;
   }
-  15% {
-    opacity: 0.5;
+  8% {
+    opacity: 0.75;
   }
-  40% {
-    transform: translateY(35vh) translateX(var(--sway-mid)) rotate(calc(var(--spin-start) + (var(--spin-end) - var(--spin-start)) * 0.4));
-    opacity: 0.4;
+  35% {
+    transform: translateY(30vh) translateX(var(--sway-mid)) rotate(calc(var(--spin-start) + (var(--spin-end) - var(--spin-start)) * 0.35));
+    opacity: 0.7;
   }
-  80% {
-    transform: translateY(80vh) translateX(var(--sway)) rotate(calc(var(--spin-start) + (var(--spin-end) - var(--spin-start)) * 0.8));
+  65% {
+    transform: translateY(62vh) translateX(var(--sway)) rotate(calc(var(--spin-start) + (var(--spin-end) - var(--spin-start)) * 0.65));
+    opacity: 0.55;
+  }
+  90% {
     opacity: 0.2;
   }
   100% {
@@ -157,32 +133,56 @@
   }
 }
 
-/* Autumn: fast, wide tumbling — leaves caught in wind */
-@keyframes leaffall {
+/* Summer: barely-there slow drift — heat motes floating upward */
+@keyframes dustdrift {
   0% {
-    transform: translateY(0) translateX(0) rotate(var(--spin-start)) scaleX(1);
+    transform: translateY(0) translateX(0);
     opacity: 0;
   }
-  6% {
+  20% {
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateY(-30vh) translateX(var(--sway-mid));
+    opacity: 0.25;
+  }
+  80% {
+    transform: translateY(-70vh) translateX(var(--sway));
+    opacity: 0.1;
+  }
+  100% {
+    transform: translateY(-110vh) translateX(var(--sway-mid));
+    opacity: 0;
+  }
+}
+
+/* Autumn: tumbling 3D leaf flip — rotateX and rotateY toggle as it falls */
+@keyframes leaffall {
+  0% {
+    transform: translateY(0) translateX(0) rotateY(var(--spin-start)) rotateX(0deg);
+    opacity: 0;
+  }
+  5% {
     opacity: 0.9;
   }
   20% {
-    transform: translateY(18vh) translateX(var(--sway)) rotate(calc(var(--spin-start) + (var(--spin-end) - var(--spin-start)) * 0.2)) scaleX(0.6);
+    transform: translateY(18vh) translateX(var(--sway)) rotateY(calc(var(--spin-start) + 90deg)) rotateX(30deg);
+    opacity: 0.85;
   }
   40% {
-    transform: translateY(38vh) translateX(var(--sway-mid)) rotate(calc(var(--spin-start) + (var(--spin-end) - var(--spin-start)) * 0.4)) scaleX(1);
+    transform: translateY(38vh) translateX(var(--sway-mid)) rotateY(calc(var(--spin-start) + 180deg)) rotateX(-20deg);
     opacity: 0.8;
   }
   60% {
-    transform: translateY(58vh) translateX(var(--sway)) rotate(calc(var(--spin-start) + (var(--spin-end) - var(--spin-start)) * 0.6)) scaleX(0.5);
+    transform: translateY(58vh) translateX(var(--sway)) rotateY(calc(var(--spin-start) + 270deg)) rotateX(40deg);
     opacity: 0.65;
   }
   80% {
-    transform: translateY(80vh) translateX(var(--sway-mid)) rotate(calc(var(--spin-start) + (var(--spin-end) - var(--spin-start)) * 0.8)) scaleX(0.9);
+    transform: translateY(80vh) translateX(var(--sway-mid)) rotateY(var(--spin-end)) rotateX(-10deg);
     opacity: 0.4;
   }
   100% {
-    transform: translateY(112vh) translateX(var(--sway)) rotate(var(--spin-end)) scaleX(0.7);
+    transform: translateY(112vh) translateX(var(--sway)) rotateY(calc(var(--spin-end) + 90deg)) rotateX(0deg);
     opacity: 0;
   }
 }
@@ -223,13 +223,6 @@
   gap: 24px;
   position: relative;
   flex: 1;
-}
-
-.magazine-flipbook {
-  box-shadow:
-    0 4px 30px rgba(0, 0, 0, 0.25),
-    0 1px 8px rgba(0, 0, 0, 0.15);
-  border-radius: 2px;
 }
 
 /* ===========================
@@ -367,53 +360,25 @@
 }
 
 /* ===========================
-   Page Styles (legacy, kept for compat)
-   =========================== */
-.page {
-  background: #fff;
-  overflow: hidden;
-}
-
-.page-content {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  position: relative;
-}
-
-.page-image {
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background: #fff;
-}
-
-.page-image img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-/* ===========================
    Navigation Arrows
    =========================== */
 .nav-arrow {
   width: 42px;
   height: 42px;
   border-radius: 50%;
-  border: 1px solid var(--border-frost);
-  background: var(--glass-bg);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  color: var(--accent-muted);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(10, 10, 14, 0.75);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: rgba(255, 255, 255, 0.75);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.3s ease;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
   flex-shrink: 0;
   z-index: 5;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
 }
 
 .nav-arrow svg {
@@ -422,20 +387,38 @@
 }
 
 .nav-arrow:hover:not(:disabled) {
-  border-color: var(--border-frost-hover);
-  background: var(--glass-bg-hover);
-  color: var(--text-primary);
-  box-shadow: 0 2px 12px rgba(90, 154, 168, 0.15);
+  border-color: rgba(255, 255, 255, 0.45);
+  background: rgba(20, 20, 28, 0.90);
+  color: #ffffff;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.55);
   transform: scale(1.08);
 }
 
 .nav-arrow:disabled {
-  opacity: 0.2;
+  opacity: 0.18;
   cursor: not-allowed;
 }
 
 /* ===========================
+   Dev Panel — wraps season toggle + rain button
+   Fixed dark background so buttons are always visible
+   regardless of the current season gradient behind them.
+   =========================== */
+.dev-panel {
+  position: fixed;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ===========================
    Season Toggle (Dev Only)
+   Uses fixed neutrals — not season CSS vars — so contrast
+   holds across all four season backgrounds.
    =========================== */
 .season-toggle {
   position: fixed;
@@ -447,24 +430,36 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 10px 12px;
-  background: var(--glass-bg);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--border-frost);
-  border-radius: 14px;
-  color: var(--text-secondary);
+  padding: 10px 14px;
+  background: rgba(10, 10, 14, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-left: 3px solid rgba(255, 255, 255, 0.5);
+  border-radius: 12px;
+  color: rgba(255, 255, 255, 0.85);
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
   font-family: 'Inter', -apple-system, sans-serif;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+}
+
+/* Reposition when stacked inside .dev-panel */
+.dev-panel .season-toggle {
+  position: static;
+  transform: none;
 }
 
 .season-toggle:hover {
-  border-color: var(--border-frost-hover);
-  background: var(--glass-bg-hover);
-  color: var(--text-primary);
-  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.2);
-  transform: translateY(-50%) scale(1.05);
+  background: rgba(20, 20, 28, 0.92);
+  border-color: rgba(255, 255, 255, 0.32);
+  border-left-color: rgba(255, 255, 255, 0.75);
+  color: #ffffff;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.55);
+}
+
+.dev-panel .season-toggle:hover {
+  transform: scale(1.05);
 }
 
 .season-toggle-icon {
@@ -477,16 +472,58 @@
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.season-toggle:hover .season-toggle-label {
+  color: rgba(255, 255, 255, 0.95);
 }
 
 .season-toggle-badge {
   font-size: 0.5rem;
   font-weight: 700;
   letter-spacing: 0.12em;
-  color: var(--accent);
-  background: rgba(0, 0, 0, 0.3);
+  color: #ffe080;
+  background: rgba(0, 0, 0, 0.45);
   padding: 1px 5px;
   border-radius: 4px;
+}
+
+/* Rain button — blue accent on the left border */
+.rain-trigger {
+  border-left-color: rgba(100, 180, 255, 0.7) !important;
+}
+
+.rain-trigger:hover {
+  border-left-color: #7ec8ff !important;
+  box-shadow: 0 4px 24px rgba(60, 140, 255, 0.3) !important;
+}
+
+.rain-trigger .season-toggle-icon {
+  color: #90c4ff;
+}
+
+.rain-trigger .season-toggle-label {
+  color: rgba(160, 210, 255, 0.8);
+}
+
+.rain-trigger:hover .season-toggle-label {
+  color: #b8d8ff;
+}
+
+/* Rain active state */
+.rain-trigger--active {
+  background: rgba(10, 22, 50, 0.88) !important;
+  border-left-color: #7ec8ff !important;
+  box-shadow: 0 4px 24px rgba(60, 140, 255, 0.4) !important;
+}
+
+.rain-trigger--active .season-toggle-icon {
+  color: #c0e0ff;
+}
+
+.rain-trigger--active .season-toggle-label {
+  color: rgba(190, 225, 255, 0.9);
 }
 
 /* ===========================
@@ -556,6 +593,103 @@
   padding: 2px 8px;
   border-radius: 4px;
   font-size: 0.8rem;
+}
+
+/* ===========================
+   Spring — bloom filter on the photo
+   Applied to .viewer-stage when season === spring
+   =========================== */
+.viewer-stage--spring {
+  filter: brightness(1.05) saturate(1.1);
+  transition: filter 1.5s ease;
+}
+
+.viewer-stage--winter,
+.viewer-stage--summer,
+.viewer-stage--autumn {
+  filter: none;
+  transition: filter 1.5s ease;
+}
+
+/* ===========================
+   Summer — heat haze overlay on viewer
+   =========================== */
+.heat-haze-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.heat-haze-band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 12%;
+  /* base fallback — overridden inline per band */
+  background: transparent;
+  animation: haze-shimmer var(--haze-speed, 3s) ease-in-out infinite;
+  animation-delay: var(--haze-delay, 0s);
+  transform-origin: center;
+  /* screen blend lifts the brightness without muddying the photo */
+  mix-blend-mode: screen;
+}
+
+@keyframes haze-shimmer {
+  0% {
+    transform: translateX(0) scaleY(1);
+    opacity: 0.5;
+  }
+  25% {
+    transform: translateX(-10px) scaleY(1.06);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translateX(7px) scaleY(0.96);
+    opacity: 0.45;
+  }
+  75% {
+    transform: translateX(-4px) scaleY(1.03);
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateX(0) scaleY(1);
+    opacity: 0.5;
+  }
+}
+
+/* Wide slow shimmer pass — full-viewer warm sun distortion */
+.heat-haze-pass {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 240, 100, 0.05) 0%,
+    rgba(255, 210, 40, 0.07) 40%,
+    rgba(255, 180, 20, 0.09) 60%,
+    rgba(255, 240, 100, 0.04) 100%
+  );
+  animation: haze-pass 8s ease-in-out infinite alternate;
+  mix-blend-mode: screen;
+}
+
+@keyframes haze-pass {
+  0% {
+    transform: translateY(0) skewY(0deg);
+    opacity: 0.5;
+  }
+  40% {
+    transform: translateY(-6px) skewY(0.4deg);
+    opacity: 1;
+  }
+  70% {
+    transform: translateY(4px) skewY(-0.3deg);
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateY(-2px) skewY(0.2deg);
+    opacity: 0.8;
+  }
 }
 
 /* ===========================

@@ -1,68 +1,125 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import MagazineViewer from "./components/MagazineViewer";
-import { SEASONS, SEASON_ORDER, getSeasonForPage, IS_DEV } from "./seasonConfig";
+import SeasonalGround from "./components/SeasonalGround";
+import RainstormOverlay from "./components/RainstormOverlay";
+import { SEASONS, SEASON_ORDER, getSeasonForPage, IS_DEV, TRANSITION_MS } from "./seasonConfig";
+import { seededRand } from "./utils/seededRand";
 import "./App.css";
 
 const PDF_PATH = process.env.PUBLIC_URL + "/magazines/magazine.pdf";
-
-/** Seeded pseudo-random — stable per index so particles don't re-randomize on re-render */
-function seededRand(seed) {
-  const x = Math.sin(seed + 1) * 10000;
-  return x - Math.floor(x);
-}
 
 /** Generate an array of particle style objects for a given season config */
 function buildParticles(pc, season) {
   return Array.from({ length: pc.count }, (_, i) => {
     const r = (offset) => seededRand(i * 17 + offset);
-    const left = r(0) * 100;                                   // % across screen
+    const left = r(0) * 100;
     const size = pc.sizeMin + r(1) * (pc.sizeMax - pc.sizeMin);
     const duration = pc.speedMin + r(2) * (pc.speedMax - pc.speedMin);
-    const delay = -(r(3) * duration);                          // negative = already mid-fall
+    const delay = -(r(3) * duration);
     const color = pc.colors[Math.floor(r(4) * pc.colors.length)];
-    const swayDir = r(5) > 0.5 ? 1 : -1;                     // sway left or right
-    const swayMag = (0.4 + r(6) * 0.6) * pc.swayAmplitude;   // varied amplitude
+    const swayDir = r(5) > 0.5 ? 1 : -1;
+    const swayMag = (0.4 + r(6) * 0.6) * pc.swayAmplitude;
     const startRotation = r(7) * 360;
     const spinAmount = (r(8) > 0.5 ? 1 : -1) * (120 + r(9) * 240);
+
+    const topPos = season === "summer"
+      ? `${80 + r(11) * 20}vh`
+      : "-20px";
 
     return {
       key: `${season}-${i}`,
       left: `${left}%`,
       width: `${size}px`,
       height: season === "spring" || season === "autumn"
-        ? `${size * (0.6 + r(10) * 0.6)}px`  // petals/leaves are non-square
+        ? `${size * (0.6 + r(10) * 0.6)}px`
         : `${size}px`,
       animationDuration: `${duration}s`,
       animationDelay: `${delay}s`,
       background: color,
-      // sway and spin encoded as CSS custom properties for use in keyframes
       "--sway": `${swayDir * swayMag}px`,
       "--sway-mid": `${-swayDir * swayMag * 0.6}px`,
       "--spin-start": `${startRotation}deg`,
       "--spin-end": `${startRotation + spinAmount}deg`,
+      _topPos: topPos,
     };
   });
+}
+
+function ParticleLayer({ season, opacity }) {
+  const config = SEASONS[season];
+  const particles = useMemo(
+    () => buildParticles(config.particles, season),
+    [config, season]
+  );
+
+  return (
+    <div
+      className="particles"
+      aria-hidden="true"
+      style={{
+        opacity,
+        transition: `opacity ${TRANSITION_MS}ms ease`,
+      }}
+    >
+      {particles.map(({ key, _topPos, ...style }) => (
+        <div
+          key={key}
+          className={`particle particle--${season}`}
+          style={{
+            ...style,
+            animationName: config.particleAnimation,
+            animationTimingFunction: "linear",
+            animationIterationCount: "infinite",
+            top: _topPos,
+          }}
+        />
+      ))}
+    </div>
+  );
 }
 
 function App() {
   const [currentPage, setCurrentPage] = useState(0);
   const [seasonOverride, setSeasonOverride] = useState(null);
+  const [rainOverride, setRainOverride] = useState(false);
 
+  // activeSeason: the target season derived from page / override
   const activeSeason = useMemo(() => {
     if (seasonOverride) return seasonOverride;
     return getSeasonForPage(currentPage);
   }, [currentPage, seasonOverride]);
 
-  const seasonConfig = SEASONS[activeSeason];
+  // displaySeason: the season currently shown (lags activeSeason during transition)
+  // prevSeason: the season we're fading out (null when not transitioning)
+  const [displaySeason, setDisplaySeason] = useState(activeSeason);
+  const [prevSeason, setPrevSeason] = useState(null);
+  const transitionTimerRef = useRef(null);
 
-  // Apply season CSS vars to :root whenever the active season changes
+  useEffect(() => {
+    if (activeSeason === displaySeason) return;
+
+    // Start transition: keep old season visible as prevSeason, show new as displaySeason
+    clearTimeout(transitionTimerRef.current);
+    setPrevSeason(displaySeason);
+    setDisplaySeason(activeSeason);
+
+    // After the transition duration, unmount the old layer
+    transitionTimerRef.current = setTimeout(() => {
+      setPrevSeason(null);
+    }, TRANSITION_MS);
+
+    return () => clearTimeout(transitionTimerRef.current);
+  }, [activeSeason]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Apply CSS vars for the incoming season immediately so background gradient
+  // transitions via the existing `transition: background 1.2s ease` on .App
   useEffect(() => {
     const root = document.documentElement;
-    const vars = seasonConfig.vars;
+    const vars = SEASONS[activeSeason].vars;
     for (const [prop, value] of Object.entries(vars)) {
       root.style.setProperty(prop, value);
     }
-  }, [seasonConfig]);
+  }, [activeSeason]);
 
   const handlePageChange = useCallback((page) => {
     setCurrentPage(page);
@@ -78,51 +135,71 @@ function App() {
       const nextIndex = (currentIndex + 1) % SEASON_ORDER.length;
       const pageSeason = getSeasonForPage(currentPage);
       const next = SEASON_ORDER[nextIndex];
-      if (next === pageSeason) {
-        setSeasonOverride(null);
-      } else {
-        setSeasonOverride(next);
-      }
+      setSeasonOverride(next === pageSeason ? null : next);
     }
   };
 
-  const particles = useMemo(
-    () => buildParticles(seasonConfig.particles, activeSeason),
-    [seasonConfig, activeSeason]
-  );
+  const seasonConfig = SEASONS[activeSeason];
 
   return (
     <div className="App">
-      <div className="particles" aria-hidden="true">
-        {particles.map(({ key, ...style }) => (
-          <div
-            key={key}
-            className={`particle particle--${activeSeason}`}
-            style={{
-              ...style,
-              animationName: seasonConfig.particleAnimation,
-              animationTimingFunction: "linear",
-              animationIterationCount: "infinite",
-              top: "-20px",
-            }}
-          />
-        ))}
-      </div>
+
+      {/* Outgoing season particles — fade out */}
+      {prevSeason && prevSeason !== displaySeason && (
+        <ParticleLayer key={`prev-${prevSeason}`} season={prevSeason} opacity={0} />
+      )}
+
+      {/* Incoming season particles — fade in */}
+      <ParticleLayer key={`curr-${displaySeason}`} season={displaySeason} opacity={1} />
+
+      {/* Outgoing SeasonalGround — fade out */}
+      {prevSeason && prevSeason !== displaySeason && (
+        <SeasonalGround
+          key={`prev-ground-${prevSeason}`}
+          season={prevSeason}
+          opacity={0}
+        />
+      )}
+
+      {/* Incoming SeasonalGround — fade in */}
+      <SeasonalGround
+        key={`curr-ground-${displaySeason}`}
+        season={displaySeason}
+        opacity={1}
+      />
+
+      {/* Rainstorm overlay — over viewer (z-index 10) */}
+      <RainstormOverlay isRainstorm={currentPage === 8 || rainOverride} />
 
       <main className="app-main">
-        <MagazineViewer pdfUrl={PDF_PATH} onPageChange={handlePageChange} />
+        <MagazineViewer
+          pdfUrl={PDF_PATH}
+          onPageChange={handlePageChange}
+          activeSeason={activeSeason}
+        />
       </main>
 
       {IS_DEV && (
-        <button
-          className="season-toggle"
-          onClick={cycleSeason}
-          title={`Season: ${seasonConfig.label}${seasonOverride ? " (override)" : ""}`}
-        >
-          <span className="season-toggle-icon">{seasonConfig.icon}</span>
-          <span className="season-toggle-label">{seasonConfig.label}</span>
-          {seasonOverride && <span className="season-toggle-badge">DEV</span>}
-        </button>
+        <div className="dev-panel">
+          <button
+            className="season-toggle"
+            onClick={cycleSeason}
+            title={`Season: ${seasonConfig.label}${seasonOverride ? " (override)" : ""}`}
+          >
+            <span className="season-toggle-icon">{seasonConfig.icon}</span>
+            <span className="season-toggle-label">{seasonConfig.label}</span>
+            {seasonOverride && <span className="season-toggle-badge">DEV</span>}
+          </button>
+          <button
+            className={`season-toggle rain-trigger${rainOverride ? " rain-trigger--active" : ""}`}
+            onClick={() => setRainOverride((v) => !v)}
+            title={rainOverride ? "Stop rain" : "Trigger rainstorm"}
+          >
+            <span className="season-toggle-icon">&#127783;</span>
+            <span className="season-toggle-label">{rainOverride ? "Rain ON" : "Rain"}</span>
+            {rainOverride && <span className="season-toggle-badge">DEV</span>}
+          </button>
+        </div>
       )}
     </div>
   );

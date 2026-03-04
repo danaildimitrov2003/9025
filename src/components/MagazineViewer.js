@@ -3,7 +3,7 @@ import { pdfjs } from "react-pdf";
 
 pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
-function MagazineViewer({ pdfUrl, onPageChange }) {
+function MagazineViewer({ pdfUrl, onPageChange, activeSeason }) {
   const [pages, setPages] = useState([]);
   const [currentPage, setCurrentPage] = useState(0);
   const [flipDir, setFlipDir] = useState(null); // 'next' | 'prev' | null
@@ -214,7 +214,7 @@ function MagazineViewer({ pdfUrl, onPageChange }) {
 
         {/* Custom single-page viewer with 3D flip animation */}
         <div
-          className="viewer-stage"
+          className={`viewer-stage viewer-stage--${activeSeason || "winter"}`}
           style={{
             width: dimensions.width,
             height: dimensions.height,
