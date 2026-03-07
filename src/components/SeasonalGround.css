@@ -26,32 +26,33 @@
   position: absolute;
   inset: 0;
   /* Conic gradient anchored top-right: alternating warm-gold ray fans
-     sweeping toward bottom-left. Mixed with a radial softening gradient. */
+     sweeping toward bottom-left. Mixed with a radial softening gradient.
+     No mix-blend-mode — .seasonal-ground is a stacking context (position:fixed)
+     which would isolate any blend to within itself (against nothing). */
   background:
     conic-gradient(
       from 200deg at 105% -5%,
       transparent         0deg,
-      rgba(255, 230, 100, 0.07)  8deg,
+      rgba(255, 230, 100, 0.30) 8deg,
       transparent        14deg,
-      rgba(255, 210, 60,  0.05) 20deg,
+      rgba(255, 210, 60,  0.22) 20deg,
       transparent        26deg,
-      rgba(255, 240, 130, 0.08) 34deg,
+      rgba(255, 240, 130, 0.34) 34deg,
       transparent        40deg,
-      rgba(255, 200, 50,  0.04) 46deg,
+      rgba(255, 200, 50,  0.18) 46deg,
       transparent        52deg,
-      rgba(255, 230, 100, 0.06) 60deg,
+      rgba(255, 230, 100, 0.26) 60deg,
       transparent        66deg,
-      rgba(255, 215, 80,  0.05) 74deg,
+      rgba(255, 215, 80,  0.22) 74deg,
       transparent        82deg,
       transparent       360deg
     ),
     radial-gradient(
       ellipse 120% 120% at 105% -5%,
-      rgba(255, 220, 80, 0.18) 0%,
-      rgba(255, 190, 40, 0.10) 30%,
+      rgba(255, 220, 80, 0.55) 0%,
+      rgba(255, 190, 40, 0.30) 30%,
       transparent 65%
     );
-  mix-blend-mode: screen;
   animation: sunbeam-drift 14s ease-in-out infinite alternate;
   pointer-events: none;
 }

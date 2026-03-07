@@ -121,6 +121,14 @@ function App() {
     }
   }, [activeSeason]);
 
+  // Set background image once — CSS can't resolve PUBLIC_URL at build time
+  useEffect(() => {
+    document.documentElement.style.setProperty(
+      '--bg-image',
+      `url("${process.env.PUBLIC_URL}/images/background.png")`
+    );
+  }, []);
+
   const handlePageChange = useCallback((page) => {
     setCurrentPage(page);
   }, []);
@@ -161,11 +169,14 @@ function App() {
         />
       )}
 
-      {/* Incoming SeasonalGround — fade in */}
+      {/* Incoming SeasonalGround — fade in.
+          Summer uses opacity=1 so mix-blend-mode: screen on the sunbeam
+          is NOT isolated to the container (opacity < 1 forces CSS blending isolation).
+          Other seasons cap at 0.25 so ground effects stay subtle. */}
       <SeasonalGround
         key={`curr-ground-${displaySeason}`}
         season={displaySeason}
-        opacity={1}
+        opacity={displaySeason === 'summer' ? 1 : 0.25}
       />
 
       {/* Rainstorm overlay — over viewer (z-index 10) */}

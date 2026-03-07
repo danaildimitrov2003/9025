@@ -32,13 +32,28 @@
   transition: background 1.2s ease;
 }
 
+/* Layer 0 — static background image sits beneath everything */
+/* Image URL is set via --bg-image CSS var injected by App.js (needs PUBLIC_URL) */
+.App::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image: var(--bg-image);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  opacity: 0.6;
+}
+
 /* ===========================
    Particles — animation name set inline by JS
    =========================== */
 .particles {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 2;
   pointer-events: none;
   overflow: hidden;
 }
@@ -192,7 +207,7 @@
    =========================== */
 .app-main {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   width: 100%;
   height: 100%;
   display: flex;

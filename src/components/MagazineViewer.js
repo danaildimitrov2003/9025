@@ -1,7 +1,7 @@
 import React, { useState, useRef, useCallback, useEffect } from "react";
-import { pdfjs } from "react-pdf";
+import * as pdfjs from "pdfjs-dist";
 
-pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
 function MagazineViewer({ pdfUrl, onPageChange, activeSeason }) {
   const [pages, setPages] = useState([]);
@@ -11,6 +11,7 @@ function MagazineViewer({ pdfUrl, onPageChange, activeSeason }) {
   const [dimensions, setDimensions] = useState({ width: 400, height: 566 });
   const [isLoading, setIsLoading] = useState(true);
   const [loadProgress, setLoadProgress] = useState(0);
+  const [loadError, setLoadError] = useState(null);
 
   const dimensionsRef = useRef(dimensions);
   const flipPageRef = useRef(null);
@@ -95,7 +96,10 @@ function MagazineViewer({ pdfUrl, onPageChange, activeSeason }) {
         }
       } catch (err) {
         console.error("Failed to render PDF:", err);
-        if (!cancelled) setIsLoading(false);
+        if (!cancelled) {
+          setLoadError(err.message || String(err));
+          setIsLoading(false);
+        }
       }
     }
 
@@ -178,9 +182,8 @@ function MagazineViewer({ pdfUrl, onPageChange, activeSeason }) {
   if (pages.length === 0) {
     return (
       <div className="error-container">
-        <p>
-          Place a PDF in <code>public/magazines/magazine.pdf</code>
-        </p>
+        <p>Place a PDF in <code>public/magazines/magazine.pdf</code></p>
+        {loadError && <code style={{marginTop: 8, fontSize: '0.7rem', color: '#ff8080'}}>{loadError}</code>}
       </div>
     );
   }

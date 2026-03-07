@@ -46,15 +46,15 @@ export const SEASONS = {
     icon: "\uD83C\uDF38",
     pageRange: [11, 20],
     vars: {
-      // Pastel spring — soft mint-green, light and airy
-      "--bg-deep":       "#2a4a30",
-      "--bg-mid":        "#5a8c60",
-      "--bg-surface":    "#8ec492",
-      "--bg-elevated":   "#b4d8b8",
-      "--accent":        "#6dbc78",
-      "--text-primary":  "#1a3020",
-      "--text-secondary":"#2e5438",
-      "--text-faint":    "#4a7a54",
+      // Cherry blossom — deep plum dusk into soft blush pink
+      "--bg-deep":       "#2a1820",
+      "--bg-mid":        "#6a304c",
+      "--bg-surface":    "#b86888",
+      "--bg-elevated":   "#e8aac4",
+      "--accent":        "#ff80b0",
+      "--text-primary":  "#fff0f5",
+      "--text-secondary":"#f0c8d8",
+      "--text-faint":    "#c890a8",
     },
     particleAnimation: "petalfall",
     particles: {
