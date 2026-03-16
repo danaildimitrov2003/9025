@@ -50,10 +50,8 @@ function MagazineViewer({ pdfUrl, onPageChange, activeSeason }) {
   const [loadError, setLoadError] = useState(null);
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
 
-  // Track which pages are currently being rendered (by page index)
-  const [renderingPages, setRenderingPages] = useState({});
   // Trigger re-renders when cache is updated
-  const [cacheVersion, setCacheVersion] = useState(0);
+  const [, setCacheVersion] = useState(0);
 
   const dimensionsRef = useRef(dimensions);
   const flipPageRef = useRef(null);
@@ -129,7 +127,6 @@ function MagazineViewer({ pdfUrl, onPageChange, activeSeason }) {
     }
 
     const promise = (async () => {
-      setRenderingPages(prev => ({ ...prev, [pageIndex]: true }));
       try {
         const page = await pdf.getPage(pageNumber);
         const viewport = page.getViewport({ scale: 1 });
@@ -157,11 +154,6 @@ function MagazineViewer({ pdfUrl, onPageChange, activeSeason }) {
         return null;
       } finally {
         delete renderingRef.current[pageIndex];
-        setRenderingPages(prev => {
-          const next = { ...prev };
-          delete next[pageIndex];
-          return next;
-        });
       }
     })();
 
