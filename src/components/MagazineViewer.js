@@ -18,6 +18,7 @@ function MagazineViewer({ pdfUrl, onPageChange, activeSeason }) {
   const dimensionsRef = useRef(dimensions);
   const flipPageRef = useRef(null);
   const pendingPageRef = useRef(null);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
 
   const totalPages = TOTAL_PAGES;
   const isFirst = currentPage === 0;
@@ -35,10 +36,11 @@ function MagazineViewer({ pdfUrl, onPageChange, activeSeason }) {
     function updateDimensions() {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const isMobile = vw < 768;
+      const mobile = vw < 768;
+      setIsMobile(mobile);
 
-      const availableHeight = isMobile ? vh - 60 : vh - 100;
-      const availableWidth = isMobile ? vw - 24 : vw - 160;
+      const availableHeight = mobile ? vh - 60 : vh - 100;
+      const availableWidth = mobile ? vw - 24 : vw - 160;
       const ratio = 1.414; // A4
 
       let pageWidth = availableHeight / ratio;
@@ -200,7 +202,7 @@ function MagazineViewer({ pdfUrl, onPageChange, activeSeason }) {
 
   if (initialLoad && !loadError) {
     return (
-      <div className="loading-container">
+      <div className="loading-container loading-container--fullpage">
         <div className="loading-spinner" />
         <p className="loading-text">Loading Magazine...</p>
       </div>
@@ -253,21 +255,23 @@ function MagazineViewer({ pdfUrl, onPageChange, activeSeason }) {
   return (
     <div className="magazine-container">
       <div className="flipbook-wrapper">
-        <button
-          className="nav-arrow"
-          onClick={goToPrev}
-          disabled={isFirst || isAnimating}
-          aria-label="Previous page"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
+        {!isMobile && (
+          <button
+            className="nav-arrow"
+            onClick={goToPrev}
+            disabled={isFirst || isAnimating}
+            aria-label="Previous page"
           >
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
-        </button>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+        )}
 
         {/* Custom single-page viewer with 3D flip animation */}
         <div
@@ -277,6 +281,21 @@ function MagazineViewer({ pdfUrl, onPageChange, activeSeason }) {
             height: dimensions.height,
           }}
         >
+          {/* Mobile tap zones */}
+          {isMobile && (
+            <>
+              <div
+                className="tap-zone tap-zone--left"
+                onClick={goToPrev}
+                aria-label="Previous page"
+              />
+              <div
+                className="tap-zone tap-zone--right"
+                onClick={goToNext}
+                aria-label="Next page"
+              />
+            </>
+          )}
           {/* Current page (flips away during transition) */}
           <div
             ref={flipDir === "next" ? flipPageRef : null}
@@ -306,21 +325,23 @@ function MagazineViewer({ pdfUrl, onPageChange, activeSeason }) {
             )}
         </div>
 
-        <button
-          className="nav-arrow"
-          onClick={goToNext}
-          disabled={isLast || isAnimating}
-          aria-label="Next page"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
+        {!isMobile && (
+          <button
+            className="nav-arrow"
+            onClick={goToNext}
+            disabled={isLast || isAnimating}
+            aria-label="Next page"
           >
-            <polyline points="9 18 15 12 9 6" />
-          </svg>
-        </button>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
+        )}
       </div>
     </div>
   );
