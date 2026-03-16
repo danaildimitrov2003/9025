@@ -12,7 +12,7 @@ export const SEASONS = {
   winter: {
     label: "Winter",
     icon: "\u2744",
-    pageRange: [1, 10],
+    pageRange: [1, 25],
     vars: {
       "--bg-deep":       "#1a2a2e",
       "--bg-mid":        "#213438",
@@ -44,7 +44,7 @@ export const SEASONS = {
   spring: {
     label: "Spring",
     icon: "\uD83C\uDF38",
-    pageRange: [11, 20],
+    pageRange: [26, 50],
     vars: {
       // Cherry blossom — deep plum dusk into soft blush pink
       "--bg-deep":       "#2a1820",
@@ -79,7 +79,7 @@ export const SEASONS = {
   summer: {
     label: "Summer",
     icon: "\u2600",
-    pageRange: [21, 30],
+    pageRange: [51, 75],
     vars: {
       // Warm straw afternoon — muted golden ochre, not neon yellow
       "--bg-deep":       "#7a4e08",
@@ -111,7 +111,7 @@ export const SEASONS = {
   autumn: {
     label: "Autumn",
     icon: "\uD83C\uDF42",
-    pageRange: [31, 40],
+    pageRange: [76, 100],
     vars: {
       "--bg-deep":       "#2e1e16",
       "--bg-mid":        "#38261c",
@@ -155,6 +155,11 @@ export const SEASON_ORDER = ["winter", "spring", "summer", "autumn"];
  */
 export function getSeasonForPage(pageIndex) {
   const pageNum = pageIndex + 1; // convert to 1-indexed
+
+  if (pageNum >= 201 && pageNum <= 203) {
+    return "winter";
+  }
+
   for (const key of SEASON_ORDER) {
     const [start, end] = SEASONS[key].pageRange;
     if (pageNum >= start && pageNum <= end) {
@@ -174,3 +179,9 @@ export const IS_DEV = process.env.REACT_APP_MODE === "dev";
 
 /** Duration in ms for season crossfade transitions */
 export const TRANSITION_MS = 1200;
+
+export const TOTAL_PAGES = 203;
+
+export function isRainingOnPage(pageIndex) {
+  return pageIndex === 9; // 0-indexed for page 10
+}

@@ -1,25 +1,29 @@
+import { TOTAL_PAGES } from "../seasonConfig";
 import React, { useState, useRef, useCallback, useEffect } from "react";
 import * as pdfjs from "pdfjs-dist";
 
 pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
 
 function MagazineViewer({ pdfUrl, onPageChange, activeSeason }) {
+  const [pdf, setPdf] = useState(null);
   const [pages, setPages] = useState([]);
+  const [pagesLoading, setPagesLoading] = useState({});
   const [currentPage, setCurrentPage] = useState(0);
   const [flipDir, setFlipDir] = useState(null); // 'next' | 'prev' | null
   const [isAnimating, setIsAnimating] = useState(false);
   const [dimensions, setDimensions] = useState({ width: 400, height: 566 });
-  const [isLoading, setIsLoading] = useState(true);
-  const [loadProgress, setLoadProgress] = useState(0);
+  const [initialLoad, setInitialLoad] = useState(true);
   const [loadError, setLoadError] = useState(null);
 
   const dimensionsRef = useRef(dimensions);
   const flipPageRef = useRef(null);
   const pendingPageRef = useRef(null);
 
-  const totalPages = pages.length;
+  const totalPages = TOTAL_PAGES;
   const isFirst = currentPage === 0;
   const isLast = totalPages > 0 && currentPage >= totalPages - 1;
+
+  const CHUNK_SIZE = 15;
 
   // Keep dimensionsRef in sync
   useEffect(() => {
@@ -56,61 +60,86 @@ function MagazineViewer({ pdfUrl, onPageChange, activeSeason }) {
     return () => window.removeEventListener("resize", updateDimensions);
   }, []);
 
-  // Pre-render all PDF pages to images
+  // Get the PDF document object
   useEffect(() => {
-    let cancelled = false;
+    if (!pdfUrl) return;
+    pdfjs.getDocument(pdfUrl).promise.then(setPdf).catch(err => {
+      console.error("Failed to get PDF document:", err);
+      setLoadError(err.message || String(err));
+    });
+  }, [pdfUrl]);
 
-    async function renderPDF() {
-      try {
-        setIsLoading(true);
-        const pdf = await pdfjs.getDocument(pdfUrl).promise;
-        const numPages = pdf.numPages;
-        const renderedPages = [];
+  const renderPage = useCallback(async (pageNumber) => {
+    if (!pdf || pageNumber < 1 || pageNumber > totalPages) return null;
+    if (pages[pageNumber - 1]) return pages[pageNumber - 1]; // Already rendered
 
-        for (let i = 1; i <= numPages; i++) {
-          if (cancelled) return;
+    setPagesLoading(prev => ({ ...prev, [pageNumber - 1]: true }));
 
-          const page = await pdf.getPage(i);
-          const viewport = page.getViewport({ scale: 1 });
+    try {
+      const page = await pdf.getPage(pageNumber);
+      const viewport = page.getViewport({ scale: 1 });
+      const scale = (dimensionsRef.current.width * 2) / viewport.width;
+      const scaledViewport = page.getViewport({ scale });
 
-          const scale = (dimensionsRef.current.width * 2) / viewport.width;
-          const scaledViewport = page.getViewport({ scale });
+      const canvas = document.createElement("canvas");
+      canvas.width = scaledViewport.width;
+      canvas.height = scaledViewport.height;
+      const ctx = canvas.getContext("2d");
 
-          const canvas = document.createElement("canvas");
-          canvas.width = scaledViewport.width;
-          canvas.height = scaledViewport.height;
+      await page.render({ canvasContext: ctx, viewport: scaledViewport }).promise;
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
 
-          const ctx = canvas.getContext("2d");
-          await page.render({
-            canvasContext: ctx,
-            viewport: scaledViewport,
-          }).promise;
+      setPages(prev => {
+        const newPages = [...prev];
+        newPages[pageNumber - 1] = dataUrl;
+        return newPages;
+      });
+      return dataUrl;
+    } catch (err) {
+      console.error(`Failed to render page ${pageNumber}:`, err);
+      return null;
+    } finally {
+      setPagesLoading(prev => ({ ...prev, [pageNumber - 1]: false }));
+    }
+  }, [pdf, pages, totalPages]);
 
-          renderedPages.push(canvas.toDataURL("image/jpeg", 0.92));
-          setLoadProgress(Math.round((i / numPages) * 100));
-        }
 
-        if (!cancelled) {
-          setPages(renderedPages);
-          setIsLoading(false);
-        }
-      } catch (err) {
-        console.error("Failed to render PDF:", err);
-        if (!cancelled) {
-          setLoadError(err.message || String(err));
-          setIsLoading(false);
+  // Load chunks of pages
+  useEffect(() => {
+    if (!pdf) return;
+
+    // Initialize pages array
+    if (pages.length === 0) {
+      setPages(Array(totalPages).fill(null));
+    }
+
+    const loadChunk = async (startPage) => {
+      const endPage = Math.min(startPage + CHUNK_SIZE - 1, totalPages);
+      const pagesToLoad = [];
+      for (let i = startPage; i <= endPage; i++) {
+        if (!pages[i - 1] && !pagesLoading[i - 1]) {
+          pagesToLoad.push(renderPage(i));
         }
       }
-    }
-
-    if (pdfUrl && dimensions.width > 0) {
-      renderPDF();
-    }
-
-    return () => {
-      cancelled = true;
+      if (pagesToLoad.length > 0) {
+        await Promise.all(pagesToLoad);
+      }
     };
-  }, [pdfUrl, dimensions.width]);
+
+    // Initial load
+    if (initialLoad) {
+      loadChunk(1).then(() => setInitialLoad(false));
+    }
+
+    // Preload next chunk when user gets close to the end of the current one
+    const preloadThreshold = 5;
+    const currentChunkEnd = Math.ceil((currentPage + 1) / CHUNK_SIZE) * CHUNK_SIZE;
+    if (currentPage + preloadThreshold >= currentChunkEnd && currentChunkEnd < totalPages) {
+      loadChunk(currentChunkEnd + 1);
+    }
+
+  }, [pdf, currentPage, pages, totalPages, initialLoad, renderPage, pagesLoading]);
+
 
   const commitFlip = useCallback(() => {
     const next = pendingPageRef.current;
@@ -144,11 +173,16 @@ function MagazineViewer({ pdfUrl, onPageChange, activeSeason }) {
       const next = dir === "next" ? currentPage + 1 : currentPage - 1;
       if (next < 0 || next >= totalPages) return;
 
+      // If the target page isn't loaded yet, load it
+      if (!pages[next]) {
+        renderPage(next + 1);
+      }
+
       pendingPageRef.current = next;
       setFlipDir(dir);
       setIsAnimating(true);
     },
-    [currentPage, totalPages, isAnimating]
+    [currentPage, totalPages, isAnimating, pages, renderPage]
   );
 
   const goToPrev = useCallback(() => goTo("prev"), [goTo]);
@@ -164,26 +198,28 @@ function MagazineViewer({ pdfUrl, onPageChange, activeSeason }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [goToPrev, goToNext]);
 
-  if (isLoading) {
+  if (initialLoad && !loadError) {
     return (
       <div className="loading-container">
         <div className="loading-spinner" />
-        <p className="loading-text">{loadProgress}%</p>
-        <div className="progress-bar">
-          <div
-            className="progress-fill"
-            style={{ width: `${loadProgress}%` }}
-          />
-        </div>
+        <p className="loading-text">Loading Magazine...</p>
       </div>
     );
   }
 
-  if (pages.length === 0) {
+  if (loadError) {
+    return (
+      <div className="error-container">
+        <p>Could not load magazine.</p>
+        <code style={{marginTop: 8, fontSize: '0.7rem', color: '#ff8080'}}>{loadError}</code>
+      </div>
+    );
+  }
+
+  if (totalPages === 0 && !initialLoad) {
     return (
       <div className="error-container">
         <p>Place a PDF in <code>public/magazines/magazine.pdf</code></p>
-        {loadError && <code style={{marginTop: 8, fontSize: '0.7rem', color: '#ff8080'}}>{loadError}</code>}
       </div>
     );
   }
@@ -195,6 +231,24 @@ function MagazineViewer({ pdfUrl, onPageChange, activeSeason }) {
       : flipDir === "prev"
       ? currentPage - 1
       : null;
+
+  const renderPageContent = (pageIndex) => {
+    if (pagesLoading[pageIndex]) {
+      return (
+        <div className="loading-container">
+          <div className="loading-spinner" />
+        </div>
+      );
+    }
+    if (pages[pageIndex]) {
+      return <img src={pages[pageIndex]} alt={`Page ${pageIndex + 1}`} draggable={false} />;
+    }
+    return (
+      <div className="loading-container">
+        <div className="loading-spinner" />
+      </div>
+    );
+  };
 
   return (
     <div className="magazine-container">
@@ -234,11 +288,7 @@ function MagazineViewer({ pdfUrl, onPageChange, activeSeason }) {
                 : ""
             }`}
           >
-            <img
-              src={pages[currentPage]}
-              alt={`Page ${currentPage + 1}`}
-              draggable={false}
-            />
+            {renderPageContent(currentPage)}
           </div>
 
           {/* Incoming page (flips in during transition) */}
@@ -251,11 +301,7 @@ function MagazineViewer({ pdfUrl, onPageChange, activeSeason }) {
                   flipDir === "next" ? "flip-in-right" : "flip-in-left"
                 }`}
               >
-                <img
-                  src={pages[incomingPage]}
-                  alt={`Page ${incomingPage + 1}`}
-                  draggable={false}
-                />
+                {renderPageContent(incomingPage)}
               </div>
             )}
         </div>
@@ -279,5 +325,6 @@ function MagazineViewer({ pdfUrl, onPageChange, activeSeason }) {
     </div>
   );
 }
+
 
 export default MagazineViewer;

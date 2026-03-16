@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from "react"
 import MagazineViewer from "./components/MagazineViewer";
 import SeasonalGround from "./components/SeasonalGround";
 import RainstormOverlay from "./components/RainstormOverlay";
-import { SEASONS, SEASON_ORDER, getSeasonForPage, IS_DEV, TRANSITION_MS } from "./seasonConfig";
+import { SEASONS, SEASON_ORDER, getSeasonForPage, IS_DEV, TRANSITION_MS, isRainingOnPage } from "./seasonConfig";
 import { seededRand } from "./utils/seededRand";
 import "./App.css";
 
@@ -180,7 +180,7 @@ function App() {
       />
 
       {/* Rainstorm overlay — over viewer (z-index 10) */}
-      <RainstormOverlay isRainstorm={currentPage === 8 || rainOverride} />
+      <RainstormOverlay isRainstorm={isRainingOnPage(currentPage) || rainOverride} />
 
       <main className="app-main">
         <MagazineViewer
